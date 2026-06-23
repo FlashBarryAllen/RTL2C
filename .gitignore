@@ -1,1 +1,4 @@
 build/
+RTL/rcv_obj_dir
+RTL/snd_obj_dir
+RTL/simple_adder_obj_dir

@@ -1,7 +1,7 @@
 module simple_adder (
-    input  wire [31:0] a,
-    input  wire [31:0] b,
-    output wire [31:0] sum
+    input  wire [7:0] a,
+    input  wire [7:0] b,
+    output wire [7:0] sum
 );
 
     assign sum = a + b;

@@ -3,6 +3,7 @@ VERILATOR_ROOT="/00_ycl/02_download/verilator-master"
 SYSTEMC_INCLUDE="./include/systemc"
 SYSTEMC_LIBDIR="./lib/systemc"
 SRC_DIR="./simple_adder"
+DST_DIR="simple_adder_obj_dir"
 
 export SYSTEMC_INCLUDE
 export SYSTEMC_LIBDIR
@@ -13,6 +14,7 @@ echo "Value of VERILATOR_ROOT:   $VERILATOR_ROOT"
 echo "Value of SYSTEMC_INCLUDE:  $SYSTEMC_INCLUDE"
 echo "Value of SYSTEMC_LIBDIR:   $SYSTEMC_LIBDIR"
 echo "Value of SRC_DIR:          $SRC_DIR"
+echo "Value of DST_DIR:          $DST_DIR"
 echo "*****************************"
 
 if [ -z "$VERILATOR_ROOT" ]; then
@@ -30,9 +32,15 @@ if [ -z "$SYSTEMC_INCLUDE" ]| [ -z "$SYSTEMC_LIBDIR" ]; then
     echo "(If you have SystemC see the README, and rrebuild Verilator)"
     echo
 else
-    echo "-- Verilator simple_adder"
+    echo "-- Verilator rcv"
     echo "-- VERILATE & COMPILE ------"
     ${VERILATOR} --sc -f ${SRC_DIR}/simple_adder.filelist --trace --vpi -Wno-fatal -top-module simple_adder
     make -C obj_dir -f Vsimple_adder.mk
+    if [ -d ${DST_DIR} ]; then
+        mkdir ${DST_DIR}
+        echo "mkdir ${DST_DIR}"
+    fi
+    mv obj_dir ${DST_DIR}
+    echo "mv obj_dir to ${DST_DIR}"
     echo "-- DONE ----------------------------"
 fi
