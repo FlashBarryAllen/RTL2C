@@ -2,8 +2,8 @@ VERILATOR_ROOT="/00_ycl/02_download/verilator-master"
 #VERILATOR_ROOT=""
 SYSTEMC_INCLUDE="./include/systemc"
 SYSTEMC_LIBDIR="./lib/systemc"
-SRC_DIR="./simple_adder"
-DST_DIR="simple_adder_obj_dir"
+SRC_DIR="./cpu_riscv"
+DST_DIR="cpu_riscv_obj_dir"
 
 export SYSTEMC_INCLUDE
 export SYSTEMC_LIBDIR
@@ -34,11 +34,11 @@ if [ -z "$SYSTEMC_INCLUDE" ]| [ -z "$SYSTEMC_LIBDIR" ]; then
 else
     echo "-- Verilator rcv"
     echo "-- VERILATE & COMPILE ------"
-    ${VERILATOR} --sc -f ${SRC_DIR}/simple_adder.filelist --trace --vpi -Wno-fatal -top-module simple_adder
-    make -C obj_dir -f Vsimple_adder.mk
-    if [ -d ${DST_DIR} ]; then
-        mkdir ${DST_DIR}
-        echo "mkdir ${DST_DIR}"
+    ${VERILATOR} --sc -f ${SRC_DIR}/cpu_riscv.filelist --trace --vpi -Wno-fatal -top-module cpu_top
+    make -C obj_dir -f Vcpu_top.mk
+    if [ -d "${DST_DIR}" ]; then
+        echo "Detected existing ${DST_DIR}, removing it for clean overwrite..."
+        rm -rf "${DST_DIR}"
     fi
     mv obj_dir ${DST_DIR}
     echo "mv obj_dir to ${DST_DIR}"
