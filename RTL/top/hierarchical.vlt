@@ -1,0 +1,5 @@
+`verilator_config
+
+// Hierarchical Verilation boundaries.  This file is deliberately kept outside
+// the RTL source so the design remains tool-annotation free.
+hier_block -module "riscv_core"

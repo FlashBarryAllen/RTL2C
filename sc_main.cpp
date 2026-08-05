@@ -1,53 +1,46 @@
 #include <iostream>
 #include <systemc.h>
-#include "Vsimple_adder.h"
+#include <verilated_vcd_sc.h>
+#include "Vsoc_top.h"
 
-SC_MODULE(AdderWrapper) {
-public:
-    sc_in<uint32_t> a_in; // 修改这里
-    sc_in<uint32_t> b_in; // 同样修改这里
-    sc_out<uint32_t> sum_out;
+SC_MODULE(SoCWrapper) {
+    sc_in<bool> clk_in;
+    sc_in<bool> rst_n_in;
+    sc_out<uint32_t> cpu_pc_out;
+    sc_out<bool> noc_store_accepted_out;
 
-    Vsimple_adder* dut;
+    Vsoc_top* dut;
 
-    SC_CTOR(AdderWrapper) {
-        dut = new Vsimple_adder("dut");
-        dut->a(a_in);
-        dut->b(b_in);
-        dut->sum(sum_out);
-
-        SC_THREAD(process);
+    SC_CTOR(SoCWrapper) {
+        dut = new Vsoc_top("dut");
+        dut->clk(clk_in);
+        dut->rst_n(rst_n_in);
+        dut->cpu_pc_o(cpu_pc_out);
+        dut->noc_store_accepted_o(noc_store_accepted_out);
     }
 
-    ~AdderWrapper() {
-        delete dut;
-    }
-
-    void process() {
-        while (true) {
-            //dut->eval();
-            wait(1, SC_NS);
-        }
-    }
+    ~SoCWrapper() { delete dut; }
 };
 
-int sc_main(int argc, char* argv[]) {
-    AdderWrapper adder("adder");
+int sc_main(int, char**) {
+    sc_clock clk("clk", 10, SC_NS);
+    sc_signal<bool> rst_n;
+    sc_signal<uint32_t> cpu_pc;
+    sc_signal<bool> noc_store_accepted;
+    SoCWrapper soc("soc");
 
-    sc_signal<uint32_t> a_sig; // 修改这里
-    sc_signal<uint32_t> b_sig; // 修改这里
-    sc_signal<uint32_t> sum_sig; // 修改这里
+    soc.clk_in(clk);
+    soc.rst_n_in(rst_n);
+    soc.cpu_pc_out(cpu_pc);
+    soc.noc_store_accepted_out(noc_store_accepted);
 
-    adder.a_in(a_sig);
-    adder.b_in(b_sig);
-    adder.sum_out(sum_sig);
+    rst_n = false;
+    sc_start(25, SC_NS);
+    rst_n = true;
+    sc_start(200, SC_NS);
 
-    a_sig = 5;
-    b_sig = 10;
-
-    sc_start(10, SC_NS);
-
-    std::cout << "Sum: " << sum_sig << std::endl;
-
+    std::cout << "CPU PC: 0x" << std::hex << cpu_pc.read()
+              << ", NoC store accepted: " << std::dec
+              << noc_store_accepted.read() << std::endl;
     return 0;
 }

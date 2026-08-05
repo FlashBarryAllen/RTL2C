@@ -1,0 +1,5 @@
+RTL/cpu/cpu.v
+RTL/noc/noc.v
+RTL/ddr/ddr.v
+RTL/top/soc_top.sv
+

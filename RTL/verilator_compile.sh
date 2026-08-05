@@ -1,46 +1,66 @@
-VERILATOR_ROOT="/00_ycl/02_download/verilator-master"
-#VERILATOR_ROOT=""
-SYSTEMC_INCLUDE="./include/systemc"
-SYSTEMC_LIBDIR="./lib/systemc"
-SRC_DIR="./simple_adder"
-DST_DIR="simple_adder_obj_dir"
+#!/usr/bin/env bash
+# Build the soc_top SystemC simulation in either Verilator mode.
+# Usage: ./verilator_compile.sh [flat|hierarchical]
+set -euo pipefail
 
-export SYSTEMC_INCLUDE
-export SYSTEMC_LIBDIR
-export SRC_DIR
+mode=${1:-flat}
+case "$mode" in
+    flat)
+        mode_args=()
+        default_obj_dir="RTL/soc_top_flat_obj_dir"
+        ;;
+    hierarchical)
+        mode_args=(--hierarchical)
+        default_obj_dir="RTL/soc_top_hierarchical_obj_dir"
+        ;;
+    *)
+        echo "Usage: $0 [flat|hierarchical]" >&2
+        exit 2
+        ;;
+esac
 
-echo "*****************************"
-echo "Value of VERILATOR_ROOT:   $VERILATOR_ROOT"
-echo "Value of SYSTEMC_INCLUDE:  $SYSTEMC_INCLUDE"
-echo "Value of SYSTEMC_LIBDIR:   $SYSTEMC_LIBDIR"
-echo "Value of SRC_DIR:          $SRC_DIR"
-echo "Value of DST_DIR:          $DST_DIR"
-echo "*****************************"
-
-if [ -z "$VERILATOR_ROOT" ]; then
-    VERILATOR="verilator"
-else
-    export VERILATOR_ROOT
-    VERILATOR=${VERILATOR_ROOT}/bin/verilator
+root_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root_dir"
+if [[ $mode == hierarchical ]]; then
+    mode_args+=("$root_dir/RTL/top/hierarchical.vlt")
 fi
 
-${VERILATOR} --version
-
-if [ -z "$SYSTEMC_INCLUDE" ]| [ -z "$SYSTEMC_LIBDIR" ]; then
-    echo
-    echo "%Skip: SYSTEMC_INCLUDE and SYSTEMC_LIBDIR not in environment"
-    echo "(If you have SystemC see the README, and rrebuild Verilator)"
-    echo
+if [[ -n ${VERILATOR:-} ]]; then
+    verilator_bin=$VERILATOR
+elif [[ -n ${VERILATOR_ROOT:-} && -x ${VERILATOR_ROOT}/bin/verilator ]]; then
+    verilator_bin=${VERILATOR_ROOT}/bin/verilator
 else
-    echo "-- Verilator rcv"
-    echo "-- VERILATE & COMPILE ------"
-    ${VERILATOR} --sc -f ${SRC_DIR}/simple_adder.filelist --trace --vpi -Wno-fatal -top-module simple_adder
-    make -C obj_dir -f Vsimple_adder.mk
-    if [ -d ${DST_DIR} ]; then
-        mkdir ${DST_DIR}
-        echo "mkdir ${DST_DIR}"
-    fi
-    mv obj_dir ${DST_DIR}
-    echo "mv obj_dir to ${DST_DIR}"
-    echo "-- DONE ----------------------------"
+    verilator_bin=$(command -v verilator)
 fi
+if [[ $verilator_bin != /* ]]; then
+    verilator_bin=$(command -v "$verilator_bin")
+fi
+if [[ ! -x $verilator_bin ]]; then
+    echo "Verilator executable not found: $verilator_bin" >&2
+    exit 1
+fi
+
+obj_dir=${OBJ_DIR:-"$root_dir/$default_obj_dir"}
+build_dir=${BUILD_DIR:-"$root_dir/build/systemc-$mode"}
+cmake_bin=${CMAKE:-cmake}
+jobs=${JOBS:-1}
+
+mkdir -p "$obj_dir"
+
+echo "== Verilator SystemC model: soc_top ($mode) =="
+"$verilator_bin" --sc --trace --vpi -Wno-fatal \
+    --top-module soc_top \
+    "${mode_args[@]}" \
+    -f "$root_dir/RTL/top/soc_top.filelist" \
+    --Mdir "$obj_dir"
+
+# OBJCACHE= avoids a user-local ccache directory that may be read-only.
+make -C "$obj_dir" -f Vsoc_top.mk CXX=g++ OBJCACHE=
+
+echo "== CMake SystemC executable =="
+"$cmake_bin" -S "$root_dir" -B "$build_dir" \
+    -DVERILATOR_MODE="$mode" \
+    -DVERILATOR_EXECUTABLE="$verilator_bin"
+"$cmake_bin" --build "$build_dir" --parallel "$jobs"
+
+echo "Done: $build_dir/soc_top_systemc"
